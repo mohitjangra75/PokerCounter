@@ -1,0 +1,168 @@
+{% extends "poker/base.html" %}
+{% block title %}Session {{ session.date }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{% url 'poker:session_list' %}" class="back-btn">&larr; Sessions</a>
+        <h1 style="margin-top:0.25rem;">{{ session.date }}</h1>
+    </div>
+    {% if available_players %}
+    <button id="toggle-add-players" class="btn btn-outline btn-sm" onclick="toggleAddPanel()">+ Add Player</button>
+    {% endif %}
+</div>
+
+<!-- Balance banner -->
+<div id="balance-banner" class="balance-banner {% if net_total == 0 %}balanced{% else %}mismatch{% endif %}">
+    {% if net_total == 0 %}
+        <span class="badge badge-green">Mismatch</span> <span style="font-size:0.85rem; font-weight:600; color:var(--green);">₹0</span>
+    {% else %}
+        <span class="badge badge-red">Mismatch</span> <span style="font-size:0.85rem; font-weight:600; color:var(--red);">₹{{ net_total }}</span>
+    {% endif %}
+</div>
+
+<!-- Add players panel (hidden) -->
+{% if available_players %}
+<div id="add-players-panel" class="slide-panel">
+    <div class="card" style="border-color: var(--accent); border-style: dashed;">
+        <div class="card-label">Select Players to Add</div>
+        <form method="post" action="{% url 'poker:session_add_players' session.pk %}">
+            {% csrf_token %}
+            <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+                {% for player in available_players %}
+                <label class="chip">
+                    <input type="checkbox" name="player_ids" value="{{ player.pk }}">
+                    {{ player.name }}
+                </label>
+                {% endfor %}
+            </div>
+            <div style="display:flex; gap:0.5rem;">
+                <button type="submit" class="btn btn-primary btn-sm">Add Selected</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="toggleAddPanel()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{% if stats %}
+<!-- Rate selector -->
+<div class="card ">
+    <div class="card-label">Hand Rate</div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        {% for rate in rates %}
+        <label class="rate-btn {% if rate == 50 %}active{% endif %}">
+            <input type="radio" name="active_rate" value="{{ rate }}" {% if rate == 50 %}checked{% endif %}>
+            {{ forloop.counter }}x
+        </label>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Player cards -->
+<div style="display:flex; flex-direction:column; gap:0.5rem;">
+{% for stat in stats %}
+<div class="card player-card" data-stat-id="{{ stat.pk }}" data-url="{% url 'poker:stats_increment' stat.pk %}">
+    <div style="min-width:0;">
+        <div style="font-size:1.05rem; font-weight:600;">{{ stat.player.name }}</div>
+    </div>
+    <div style="display:flex; align-items:center; gap:0.75rem;">
+        <button class="btn-round minus" data-stat="{{ stat.pk }}" data-delta="-1">&minus;</button>
+        <span id="total-{{ stat.pk }}" class="fw-700 {% if stat.total > 0 %}text-green{% elif stat.total < 0 %}text-red{% else %}text-dim{% endif %}"
+            style="font-size:1.2rem; min-width:80px; text-align:center;">
+            ₹{{ stat.total }}
+        </span>
+        <button class="btn-round plus" data-stat="{{ stat.pk }}" data-delta="1">+</button>
+    </div>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty ">
+    <div style="font-size:2.5rem; margin-bottom:0.75rem; opacity:0.2;">&#9830;</div>
+    No players yet.<br>Tap <strong>+ Add Player</strong> to get started.
+</div>
+{% endif %}
+
+<script>
+const csrfToken = '{{ csrf_token }}';
+
+// Toggle add-player panel
+function toggleAddPanel() {
+    const panel = document.getElementById('add-players-panel');
+    const btn = document.getElementById('toggle-add-players');
+    if (panel.classList.contains('open')) {
+        panel.classList.remove('open');
+        btn.style.display = '';
+    } else {
+        panel.classList.add('open');
+        btn.style.display = 'none';
+    }
+}
+
+// Rate selector
+document.querySelectorAll('.rate-btn').forEach(function(label) {
+    label.addEventListener('click', function() {
+        document.querySelectorAll('.rate-btn').forEach(l => l.classList.remove('active'));
+        this.classList.add('active');
+    });
+});
+
+function getActiveRate() {
+    return document.querySelector('input[name="active_rate"]:checked').value;
+}
+
+function colorTotal(el, value) {
+    el.classList.remove('text-green', 'text-red', 'text-dim');
+    if (value > 0) el.classList.add('text-green');
+    else if (value < 0) el.classList.add('text-red');
+    else el.classList.add('text-dim');
+}
+
+function updateBanner() {
+    let net = 0;
+    document.querySelectorAll('[id^="total-"]').forEach(function(el) {
+        net += parseInt(el.textContent.replace(/[^0-9\-]/g, '')) || 0;
+    });
+    const banner = document.getElementById('balance-banner');
+    if (!banner) return;
+    banner.className = 'balance-banner';
+    if (net === 0) {
+        banner.classList.add('balanced');
+        banner.innerHTML = '<span class="badge badge-green">Mismatch</span> <span style="font-size:0.85rem; font-weight:600; color:var(--green);">\u20b90</span>';
+    } else {
+        banner.classList.add('mismatch');
+        banner.innerHTML = '<span class="badge badge-red">Mismatch</span> <span style="font-size:0.85rem; font-weight:600; color:var(--red);">\u20b9' + net + '</span>';
+    }
+}
+
+document.querySelectorAll('.btn-round').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        const statId = this.dataset.stat;
+        const delta = this.dataset.delta;
+        const rate = getActiveRate();
+        const card = document.querySelector('[data-stat-id="' + statId + '"]');
+        const url = card.dataset.url;
+
+        const formData = new FormData();
+        formData.append('csrfmiddlewaretoken', csrfToken);
+        formData.append('rate', rate);
+        formData.append('delta', delta);
+
+        fetch(url, {
+            method: 'POST',
+            body: formData,
+            headers: {'X-Requested-With': 'XMLHttpRequest'}
+        })
+        .then(r => r.json())
+        .then(data => {
+            const totalEl = document.getElementById('total-' + statId);
+            totalEl.textContent = '₹' + data.total;
+            colorTotal(totalEl, data.total);
+
+            // Balance banner — recompute from all visible totals
+            updateBanner();
+        });
+    });
+});
+</script>
+{% endblock %}

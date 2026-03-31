@@ -1,0 +1,33 @@
+{% extends "poker/base.html" %}
+{% block title %}Players{% endblock %}
+{% block content %}
+<h1>Players</h1>
+
+<div class="card">
+    <form method="post" action="{% url 'poker:player_add' %}" class="form-inline">
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <input type="text" name="name" placeholder="Enter player name..." required autofocus style="flex:1; color: white;">
+        <button type="submit" class="btn btn-primary btn-sm">+ Add</button>
+    </form>
+</div>
+
+{% if players %}
+<div class="card" style="padding:0;">
+    {% for player in players %}
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:0.85rem 1.25rem; {% if not forloop.last %}border-bottom:1px solid var(--border);{% endif %}">
+        <span style="font-weight:500;">{{ player.name }}</span>
+        <form method="post" action="{% url 'poker:player_delete' player.pk %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Delete {{ player.name }}?')">Delete</button>
+        </form>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty">
+    <div style="font-size:2.5rem; margin-bottom:0.75rem; opacity:0.2;">&#9827;</div>
+    No players yet.<br>Add one above.
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "poker/base.html" %}
+{% block title %}Player Stats{% endblock %}
+{% block content %}
+<h1>Player Stats</h1>
+
+{% if player_stats %}
+<!-- Summary cards -->
+<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:0.5rem; margin-bottom:1rem;">
+    <div class="card" style="text-align:center; padding:0.85rem 0.5rem;">
+        <div class="text-dim" style="font-size:0.65rem; font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">Players</div>
+        <div style="font-size:1.3rem; font-weight:700; margin-top:0.25rem;">{{ player_stats|length }}</div>
+    </div>
+    <div class="card" style="text-align:center; padding:0.85rem 0.5rem;">
+        <div class="text-dim" style="font-size:0.65rem; font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">Top Winner</div>
+        <div style="font-size:1.3rem; font-weight:700; margin-top:0.25rem; color:var(--green);">{{ player_stats.0.player.name }}</div>
+    </div>
+    <div class="card" style="text-align:center; padding:0.85rem 0.5rem;">
+        <div class="text-dim" style="font-size:0.65rem; font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">Top Amount</div>
+        <div style="font-size:1.3rem; font-weight:700; margin-top:0.25rem; color:var(--green);">+₹{{ player_stats.0.total_amount }}</div>
+    </div>
+</div>
+
+<!-- Leaderboard -->
+<div class="card" style="padding:0; overflow:hidden;">
+    <div style="padding:0.75rem 1.15rem; border-bottom:1px solid var(--border);">
+        <span class="text-dim" style="font-size:0.7rem; font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">Leaderboard</span>
+    </div>
+    {% for ps in player_stats %}
+    <div class="stat-row {% if forloop.counter <= 3 %}stat-top{% endif %}" style="{% if not forloop.last %}border-bottom:1px solid var(--border);{% endif %}">
+        <div style="display:flex; align-items:center; gap:0.75rem; flex:1; min-width:0;">
+            <span class="rank-num {% if forloop.counter == 1 %}gold{% elif forloop.counter == 2 %}silver{% elif forloop.counter == 3 %}bronze{% endif %}">
+                {% if forloop.counter == 1 %}&#9813;{% elif forloop.counter == 2 %}&#9814;{% elif forloop.counter == 3 %}&#9815;{% else %}{{ forloop.counter }}{% endif %}
+            </span>
+            <div style="min-width:0;">
+                <div style="font-weight:600; font-size:0.92rem;">{{ ps.player.name }}</div>
+                <div class="text-dim" style="font-size:0.7rem; margin-top:0.1rem;">{{ ps.sessions_played }} session{{ ps.sessions_played|pluralize }}</div>
+            </div>
+        </div>
+        <div style="font-weight:700; font-size:1.05rem; text-align:right; white-space:nowrap;
+            {% if ps.total_amount > 0 %}color:var(--green);{% elif ps.total_amount < 0 %}color:var(--red);{% else %}color:var(--text-dim);{% endif %}">
+            {% if ps.total_amount >= 0 %}+{% endif %}₹{{ ps.total_amount }}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty">
+    <div style="font-size:2.5rem; margin-bottom:0.75rem; opacity:0.2;">&#9829;</div>
+    No stats yet.<br>Create sessions and add players to start tracking.
+</div>
+{% endif %}
+{% endblock %}

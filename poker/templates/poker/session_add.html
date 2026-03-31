@@ -1,0 +1,31 @@
+{% extends "poker/base.html" %}
+{% block title %}New Session{% endblock %}
+{% block content %}
+<h1>New Session</h1>
+<div class="card">
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+            <label for="date">Date</label>
+            <input type="date" id="date" name="date" required style="width:100%;">
+        </div>
+        {% if players %}
+        <div class="form-group">
+            <label>Players</label>
+            <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.25rem;">
+                {% for player in players %}
+                <label class="chip">
+                    <input type="checkbox" name="player_ids" value="{{ player.pk }}">
+                    {{ player.name }}
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        <div style="display:flex; gap:0.75rem; margin-top:0.5rem;">
+            <button type="submit" class="btn btn-primary">Create Session</button>
+            <a href="{% url 'poker:session_list' %}" class="btn btn-ghost">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

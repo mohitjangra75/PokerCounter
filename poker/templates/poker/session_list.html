@@ -1,0 +1,35 @@
+{% extends "poker/base.html" %}
+{% block title %}Sessions{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>Sessions</h1>
+    <a href="{% url 'poker:session_add' %}" class="btn btn-primary">+ New</a>
+</div>
+
+{% if sessions %}
+<div style="display:flex; flex-direction:column; gap:0.5rem;">
+    {% for session in sessions %}
+    <div class="card" style="padding:0; overflow:hidden;">
+        <div style="display:flex; align-items:center;">
+            <a href="{% url 'poker:session_detail' session.pk %}" class="session-card" style="flex:1;">
+                <div>
+                    <div class="session-date">{{ session.date }}</div>
+                    <div class="session-meta">{{ session.stats.count }} player{{ session.stats.count|pluralize }}</div>
+                </div>
+                <span style="color:var(--text-dim); font-size:1.1rem;">&#8250;</span>
+            </a>
+            <form method="post" action="{% url 'poker:session_delete' session.pk %}" style="padding-right:1rem;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Delete this session?')">Delete</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty">
+    <div style="font-size:2.5rem; margin-bottom:0.75rem; opacity:0.2;">&#9824;</div>
+    No sessions yet.<br>Create one to start tracking.
+</div>
+{% endif %}
+{% endblock %}
